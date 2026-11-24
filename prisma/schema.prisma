@@ -26,7 +26,12 @@ model User {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  bansCreated Ban[] @relation("BanCreator")
+  bansCreated          Ban[]                @relation("BanCreator")
+  buildingMemberships  BuildingMembership[]
+  unitOccupancies      UnitOccupancy[]
+  paymentsCreated      Payment[]            @relation("PaymentCreator")
+  ticketsCreated       ServiceTicket[]      @relation("TicketCreator")
+  announcementsCreated Announcement[]       @relation("AnnouncementCreator")
 
   @@index([isActive, role])
   @@index([createdAt])
@@ -122,4 +127,282 @@ model Ban {
 
   @@index([ipHash, isActive])
   @@index([expiresAt])
+}
+
+enum BuildingMemberRole {
+  MANAGER
+  BOARD
+  RESIDENT
+  GUARD
+}
+
+enum OccupancyType {
+  OWNER
+  TENANT
+}
+
+enum ChargeFormula {
+  EQUAL
+  BY_AREA
+  HYBRID
+}
+
+enum ChargePeriodStatus {
+  DRAFT
+  ISSUED
+  CLOSED
+}
+
+enum InvoiceStatus {
+  DRAFT
+  ISSUED
+  PARTIALLY_PAID
+  PAID
+  OVERDUE
+}
+
+enum PaymentStatus {
+  PENDING
+  CONFIRMED
+  REJECTED
+}
+
+enum PaymentMethod {
+  CASH
+  CARD
+  TRANSFER
+  OTHER
+}
+
+enum TicketStatus {
+  OPEN
+  IN_PROGRESS
+  DONE
+  CANCELLED
+}
+
+enum TicketPriority {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+model Building {
+  id              String        @id @default(cuid())
+  name            String
+  address         String        @default("")
+  chargeFormula   ChargeFormula @default(EQUAL)
+  fixedFeePerUnit Int           @default(0)
+  feePerSqm       Int           @default(0)
+  lateFeePercent  Int           @default(0)
+  isActive        Boolean       @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  units          Unit[]
+  memberships    BuildingMembership[]
+  chargePeriods  ChargePeriod[]
+  invoices       Invoice[]
+  payments       Payment[]
+  expenses       Expense[]
+  tickets        ServiceTicket[]
+  announcements  Announcement[]
+
+  @@index([isActive, name])
+}
+
+model Unit {
+  id            String  @id @default(cuid())
+  buildingId    String
+  number        String
+  floor         Int?
+  areaSqm       Float   @default(0)
+  parkingCount  Int     @default(0)
+  storageCount  Int     @default(0)
+  isActive      Boolean @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  building    Building        @relation(fields: [buildingId], references: [id], onDelete: Cascade)
+  occupancies UnitOccupancy[]
+  invoices    Invoice[]
+  payments    Payment[]
+  tickets     ServiceTicket[]
+
+  @@unique([buildingId, number])
+  @@index([buildingId, isActive])
+}
+
+model BuildingMembership {
+  id         String              @id @default(cuid())
+  buildingId String
+  userId     String
+  role       BuildingMemberRole  @default(RESIDENT)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  building Building @relation(fields: [buildingId], references: [id], onDelete: Cascade)
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([buildingId, userId])
+  @@index([userId])
+  @@index([buildingId, role])
+}
+
+model UnitOccupancy {
+  id        String        @id @default(cuid())
+  unitId    String
+  userId    String
+  type      OccupancyType @default(OWNER)
+  isPrimary Boolean       @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  unit Unit @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([unitId, userId])
+  @@index([userId])
+}
+
+model ChargePeriod {
+  id         String             @id @default(cuid())
+  buildingId String
+  label      String
+  yearMonth  String
+  dueDate    DateTime
+  status     ChargePeriodStatus @default(DRAFT)
+  notes      String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  building  Building  @relation(fields: [buildingId], references: [id], onDelete: Cascade)
+  invoices  Invoice[]
+  expenses  Expense[]
+
+  @@unique([buildingId, yearMonth])
+  @@index([buildingId, status])
+}
+
+model Invoice {
+  id         String        @id @default(cuid())
+  buildingId String
+  unitId     String
+  periodId   String
+  amount     Int
+  paidAmount Int           @default(0)
+  status     InvoiceStatus @default(DRAFT)
+  issuedAt   DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  building    Building            @relation(fields: [buildingId], references: [id], onDelete: Cascade)
+  unit        Unit                @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  period      ChargePeriod        @relation(fields: [periodId], references: [id], onDelete: Cascade)
+  allocations PaymentAllocation[]
+
+  @@unique([periodId, unitId])
+  @@index([buildingId, status])
+  @@index([unitId])
+}
+
+model Payment {
+  id          String        @id @default(cuid())
+  buildingId  String
+  unitId      String
+  amount      Int
+  method      PaymentMethod @default(TRANSFER)
+  status      PaymentStatus @default(PENDING)
+  note        String?
+  paidAt      DateTime      @default(now())
+  createdById String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  building    Building            @relation(fields: [buildingId], references: [id], onDelete: Cascade)
+  unit        Unit                @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  createdBy   User?               @relation("PaymentCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  allocations PaymentAllocation[]
+
+  @@index([buildingId, status])
+  @@index([unitId])
+}
+
+model PaymentAllocation {
+  id        String @id @default(cuid())
+  paymentId String
+  invoiceId String
+  amount    Int
+
+  createdAt DateTime @default(now())
+
+  payment Payment @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  invoice Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  @@unique([paymentId, invoiceId])
+  @@index([invoiceId])
+}
+
+model Expense {
+  id         String   @id @default(cuid())
+  buildingId String
+  title      String
+  amount     Int
+  category   String   @default("عمومی")
+  spentAt    DateTime @default(now())
+  periodId   String?
+  note       String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  building Building      @relation(fields: [buildingId], references: [id], onDelete: Cascade)
+  period   ChargePeriod? @relation(fields: [periodId], references: [id], onDelete: SetNull)
+
+  @@index([buildingId, spentAt])
+}
+
+model ServiceTicket {
+  id          String         @id @default(cuid())
+  buildingId  String
+  unitId      String?
+  title       String
+  description String         @db.Text
+  status      TicketStatus   @default(OPEN)
+  priority    TicketPriority @default(MEDIUM)
+  createdById String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  building  Building @relation(fields: [buildingId], references: [id], onDelete: Cascade)
+  unit      Unit?    @relation(fields: [unitId], references: [id], onDelete: SetNull)
+  createdBy User?    @relation("TicketCreator", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([buildingId, status])
+  @@index([unitId])
+}
+
+model Announcement {
+  id          String  @id @default(cuid())
+  buildingId  String
+  title       String
+  body        String  @db.Text
+  pinned      Boolean @default(false)
+  createdById String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  building  Building @relation(fields: [buildingId], references: [id], onDelete: Cascade)
+  createdBy User?    @relation("AnnouncementCreator", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([buildingId, pinned, createdAt])
 }

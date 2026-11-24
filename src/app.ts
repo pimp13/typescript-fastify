@@ -12,6 +12,8 @@ import ssoRoutes from './modules/sso/sso.routes.js';
 import monitoringRoutes from './modules/monitoring/monitoring.routes.js';
 import chanRoutes from './modules/chan/chan.routes.js';
 import chanAdminRoutes from './modules/chan/chan.admin.routes.js';
+import bmsRoutes from './modules/bms/bms.routes.js';
+import bmsAdminRoutes from './modules/bms/bms.admin.routes.js';
 import requestMetricsPlugin from './plugins/request-metrics.js';
 
 export function buildApp() {
@@ -25,8 +27,11 @@ export function buildApp() {
     throw new Error('JWT_SECRET environment variable is required');
   }
 
+  const corsOrigin = process.env.CORS_ORIGIN ?? 'http://localhost:3001';
   app.register(cors, {
-    origin: process.env.CORS_ORIGIN ?? 'http://localhost:3001',
+    origin: corsOrigin.includes(',')
+      ? corsOrigin.split(',').map((item) => item.trim())
+      : corsOrigin,
     credentials: true,
   });
 
@@ -59,6 +64,8 @@ export function buildApp() {
   app.register(monitoringRoutes, { prefix: '/api/monitoring' });
   app.register(chanRoutes, { prefix: '/api/chan' });
   app.register(chanAdminRoutes, { prefix: '/api/admin/chan' });
+  app.register(bmsRoutes, { prefix: '/api/bms' });
+  app.register(bmsAdminRoutes, { prefix: '/api/admin/bms' });
 
   app.setNotFoundHandler((request, reply) => {
     return reply.code(404).send({
