@@ -28,11 +28,11 @@ async function readMultipartPost(request: {
   const fields: Record<string, string> = {};
   let file:
     | {
-        buffer: Buffer;
-        filename: string;
-        mimetype: string;
-        size: number;
-      }
+      buffer: Buffer;
+      filename: string;
+      mimetype: string;
+      size: number;
+    }
     | null = null;
 
   for await (const part of request.parts()) {

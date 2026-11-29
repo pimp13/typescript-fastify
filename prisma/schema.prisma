@@ -32,25 +32,26 @@ model User {
   paymentsCreated      Payment[]            @relation("PaymentCreator")
   ticketsCreated       ServiceTicket[]      @relation("TicketCreator")
   announcementsCreated Announcement[]       @relation("AnnouncementCreator")
+  articles             Article[]            @relation()
 
   @@index([isActive, role])
   @@index([createdAt])
 }
 
 model Board {
-  id              String   @id @default(cuid())
-  slug            String   @unique
-  title           String
-  description     String   @default("")
-  isNsfw          Boolean  @default(false)
-  isActive        Boolean  @default(true)
-  isWorksafe      Boolean  @default(true)
-  bumpLimit       Int      @default(300)
-  threadLimit     Int      @default(150)
-  maxFileSizeMb   Int      @default(5)
-  forceImage      Boolean  @default(false)
-  postCount       Int      @default(0)
-  sortOrder       Int      @default(0)
+  id            String  @id @default(cuid())
+  slug          String  @unique
+  title         String
+  description   String  @default("")
+  isNsfw        Boolean @default(false)
+  isActive      Boolean @default(true)
+  isWorksafe    Boolean @default(true)
+  bumpLimit     Int     @default(300)
+  threadLimit   Int     @default(150)
+  maxFileSizeMb Int     @default(5)
+  forceImage    Boolean @default(false)
+  postCount     Int     @default(0)
+  sortOrder     Int     @default(0)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -82,23 +83,23 @@ model Thread {
 }
 
 model Post {
-  id          String   @id @default(cuid())
-  boardId     String
-  threadId    String
-  number      Int
-  isOp        Boolean  @default(false)
-  name        String   @default("Anonymous")
-  tripcode    String?
-  comment     String   @db.Text
-  fileName    String?
-  fileUrl     String?
-  fileMime    String?
-  fileSize    Int?
-  fileWidth   Int?
-  fileHeight  Int?
-  isSpoiler   Boolean  @default(false)
-  ipHash      String
-  userAgent   String?
+  id         String  @id @default(cuid())
+  boardId    String
+  threadId   String
+  number     Int
+  isOp       Boolean @default(false)
+  name       String  @default("Anonymous")
+  tripcode   String?
+  comment    String  @db.Text
+  fileName   String?
+  fileUrl    String?
+  fileMime   String?
+  fileSize   Int?
+  fileWidth  Int?
+  fileHeight Int?
+  isSpoiler  Boolean @default(false)
+  ipHash     String
+  userAgent  String?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -200,27 +201,27 @@ model Building {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  units          Unit[]
-  memberships    BuildingMembership[]
-  chargePeriods  ChargePeriod[]
-  invoices       Invoice[]
-  payments       Payment[]
-  expenses       Expense[]
-  tickets        ServiceTicket[]
-  announcements  Announcement[]
+  units         Unit[]
+  memberships   BuildingMembership[]
+  chargePeriods ChargePeriod[]
+  invoices      Invoice[]
+  payments      Payment[]
+  expenses      Expense[]
+  tickets       ServiceTicket[]
+  announcements Announcement[]
 
   @@index([isActive, name])
 }
 
 model Unit {
-  id            String  @id @default(cuid())
-  buildingId    String
-  number        String
-  floor         Int?
-  areaSqm       Float   @default(0)
-  parkingCount  Int     @default(0)
-  storageCount  Int     @default(0)
-  isActive      Boolean @default(true)
+  id           String  @id @default(cuid())
+  buildingId   String
+  number       String
+  floor        Int?
+  areaSqm      Float   @default(0)
+  parkingCount Int     @default(0)
+  storageCount Int     @default(0)
+  isActive     Boolean @default(true)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -236,10 +237,10 @@ model Unit {
 }
 
 model BuildingMembership {
-  id         String              @id @default(cuid())
+  id         String             @id @default(cuid())
   buildingId String
   userId     String
-  role       BuildingMemberRole  @default(RESIDENT)
+  role       BuildingMemberRole @default(RESIDENT)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -281,9 +282,9 @@ model ChargePeriod {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  building  Building  @relation(fields: [buildingId], references: [id], onDelete: Cascade)
-  invoices  Invoice[]
-  expenses  Expense[]
+  building Building  @relation(fields: [buildingId], references: [id], onDelete: Cascade)
+  invoices Invoice[]
+  expenses Expense[]
 
   @@unique([buildingId, yearMonth])
   @@index([buildingId, status])
@@ -405,4 +406,19 @@ model Announcement {
   createdBy User?    @relation("AnnouncementCreator", fields: [createdById], references: [id], onDelete: SetNull)
 
   @@index([buildingId, pinned, createdAt])
+}
+
+model Article {
+  id          String   @id @default(cuid())
+  title       String
+  content     String   @db.Text
+  publishedAt DateTime
+  meta        Json?    @default("{}")
+  isActive    Boolean  @default(true)
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([publishedAt])
 }
