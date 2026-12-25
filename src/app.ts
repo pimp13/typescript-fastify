@@ -16,10 +16,17 @@ import bmsRoutes from "./modules/bms/bms.routes.js";
 import bmsAdminRoutes from "./modules/bms/bms.admin.routes.js";
 import requestMetricsPlugin from "./plugins/request-metrics.js";
 import articlesRoutes from "./modules/articles/articles.routes.js";
+import { env } from "./config/env.js";
 
 export function buildApp() {
   const app = Fastify({
-    logger: true,
+    logger: {
+      level: env.LOG_LEVEL,
+      transport:
+        env.NODE_ENV === "development"
+          ? { target: "pino-pretty", options: { colorize: true } }
+          : undefined,
+    },
   });
 
   const jwtSecret = process.env.JWT_SECRET;
