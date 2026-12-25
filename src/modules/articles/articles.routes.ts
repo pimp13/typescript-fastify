@@ -86,13 +86,12 @@ const articlesRoutes: FastifyPluginAsync = async (app) => {
         });
       }
 
-      console.log("--------------------");
-      console.log(user.id, request.body.isActive, user.role);
-      console.log("--------------------");
-
-      const article = await updateArticleStatus(request.params.id, {
-        isActive: request.body.isActive,
-      });
+      const article = await updateArticleStatus(
+        request.params.id,
+        user.id,
+        request.body.isActive,
+        user.role === "ADMIN_GENERAL" || user.role === "SUPER_ADMIN",
+      );
 
       if (!article) {
         return reply.code(404).send({

@@ -26,23 +26,9 @@ export async function createArticle(
 
 export async function updateArticleStatus(
   articleId: string,
-  bodyData: UpdateArticleStatusSchema,
-) {
-  return prisma.article.update({
-    where: { id: articleId },
-    data: {
-      isActive: bodyData.isActive,
-    },
-  });
-}
-
-/*
-
-export async function updateArticleStatus(
-  articleId: string,
   userId: string,
   isActive: boolean,
-  isAdmin: boolean
+  isAdmin: boolean,
 ) {
   const result = await prisma.article.updateMany({
     where: {
@@ -65,4 +51,16 @@ export async function updateArticleStatus(
   });
 }
 
+/*
+export async function updateArticleStatus(
+  articleId: string,
+  bodyData: UpdateArticleStatusSchema,
+) {
+  return prisma.article.update({
+    where: { id: articleId },
+    data: {
+      isActive: bodyData.isActive,
+    },
+  });
+}
 */

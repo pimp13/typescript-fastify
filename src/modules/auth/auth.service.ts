@@ -8,6 +8,7 @@ const userPublicSelect = {
   email: true,
   role: true,
   isActive: true,
+  meta: true,
   lastLogin: true,
   createdAt: true,
   updatedAt: true,
