@@ -6,7 +6,6 @@ import {
 } from "./articles.service.js";
 import { requireLogin } from "../../hooks/requireLogin.js";
 import { getAuthUserById } from "../auth/auth.service.js";
-import { request } from "http";
 import {
   articleParamsSchema,
   createArticleBodySchema,
